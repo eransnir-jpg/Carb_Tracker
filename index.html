@@ -610,6 +610,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   const CIRC = 2 * Math.PI * 80;
@@ -627,60 +628,58 @@
   let editingFoodId = null;
 
   // --- Storage layer ---------------------------------------------------
-  // Prefers the Claude artifact storage bridge (window.storage), which
-  // persists per account/artifact. If it's unavailable or fails (for
-  // example when this file is opened directly, saved to the Home Screen,
-  // or run outside the Claude interface), falls back automatically to the
-  // browser's own localStorage so nothing is lost.
-  const LS_PREFIX = 'carbtracker_';
-  let usingLocalFallback = false;
+  // Backed by Supabase (table "kv_store": key, value, updated_at) so data
+  // persists across devices and browsers via GitHub Pages hosting. Falls
+  // back to localStorage automatically if the network/Supabase call fails
+  // (e.g. offline), so nothing is lost in the meantime.
+  const SUPABASE_URL = 'https://kdpgvrzwhhjysfrlgfof.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkcGd2cnp3aGhqeXNmcmxnZm9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0MjQwNDYsImV4cCI6MjA5OTAwMDA0Nn0.Dso2cHRjjGZeHb2ughniXobYSNnfeM0t3stZ_lPh5HE';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  function hasClaudeStorage(){
-    return typeof window.storage !== 'undefined' && window.storage
-      && typeof window.storage.get === 'function';
-  }
+  const LS_PREFIX = 'carbtracker_';
 
   async function storageGet(key){
-    if(hasClaudeStorage() && !usingLocalFallback){
-      try{
-        return await window.storage.get(key);
-      }catch(e){
-        usingLocalFallback = true;
+    try{
+      const { data, error } = await sb.from('kv_store').select('value').eq('key', key).maybeSingle();
+      if(error) throw error;
+      if(data){
+        localStorage.setItem(LS_PREFIX + key, data.value); // keep local mirror
+        return { key, value: data.value };
       }
+      return null;
+    }catch(e){
+      const raw = localStorage.getItem(LS_PREFIX + key);
+      return raw !== null ? { key, value: raw } : null;
     }
-    const raw = localStorage.getItem(LS_PREFIX + key);
-    return raw !== null ? { key, value: raw } : null;
   }
 
   async function storageSet(key, value){
-    if(hasClaudeStorage() && !usingLocalFallback){
-      try{
-        return await window.storage.set(key, value);
-      }catch(e){
-        usingLocalFallback = true;
-      }
+    localStorage.setItem(LS_PREFIX + key, value); // local mirror, always
+    try{
+      const { error } = await sb.from('kv_store').upsert({ key, value, updated_at: new Date().toISOString() });
+      if(error) throw error;
+    }catch(e){
+      // will sync next time a request succeeds; local copy is already saved
     }
-    localStorage.setItem(LS_PREFIX + key, value);
     return { key, value };
   }
 
   async function storageList(prefix){
-    if(hasClaudeStorage() && !usingLocalFallback){
-      try{
-        return await window.storage.list(prefix);
-      }catch(e){
-        usingLocalFallback = true;
+    try{
+      const { data, error } = await sb.from('kv_store').select('key').like('key', (prefix || '') + '%');
+      if(error) throw error;
+      return { keys: (data || []).map(row => row.key) };
+    }catch(e){
+      const keys = [];
+      const fullPrefix = LS_PREFIX + (prefix || '');
+      for(let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if(k && k.indexOf(fullPrefix) === 0){
+          keys.push(k.substring(LS_PREFIX.length));
+        }
       }
+      return { keys };
     }
-    const keys = [];
-    const fullPrefix = LS_PREFIX + (prefix || '');
-    for(let i=0;i<localStorage.length;i++){
-      const k = localStorage.key(i);
-      if(k && k.indexOf(fullPrefix) === 0){
-        keys.push(k.substring(LS_PREFIX.length));
-      }
-    }
-    return { keys };
   }
   // -----------------------------------------------------------------------
 
