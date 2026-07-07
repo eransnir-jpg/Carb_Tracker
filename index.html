@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<title>מעקב פחמימות</title>
+<style>
+  :root{
+    --bg:#EFF3EA;
+    --surface:#FFFFFF;
+    --ink:#20291F;
+    --ink-soft:#5C6B58;
+    --accent:#C99A34;
+    --accent-deep:#A97F24;
+    --accent-soft:#F3E7C6;
+    --good:#4C7A57;
+    --good-soft:#DEEBE0;
+    --warn:#BC6B4D;
+    --warn-soft:#F5E1D8;
+    --track:#E4E8DC;
+    --radius-lg:22px;
+    --radius-md:16px;
+    --radius-sm:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    -webkit-text-size-adjust:100%;
+  }
+  body{
+    min-height:100vh;
+    padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    display:flex;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    max-width:430px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:2px 4px;
+  }
+  .header .titles{display:flex;flex-direction:column;gap:2px;}
+  .header .titles .logo{
+    font-size:13px;
+    font-weight:700;
+    color:var(--accent-deep);
+    letter-spacing:.2px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .header .titles .date{
+    font-size:19px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .badge-row{display:flex;align-items:center;gap:8px;}
+  .badge{
+    font-size:13px;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--accent-deep);
+    white-space:nowrap;
+  }
+  .badge.rest{background:var(--good-soft);color:var(--good);}
+  .icon-btn{
+    width:34px;height:34px;
+    border-radius:50%;
+    border:none;
+    background:var(--surface);
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px;
+    color:var(--ink-soft);
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .icon-btn:active{transform:scale(0.92);}
+
+  .card{
+    background:var(--surface);
+    border-radius:var(--radius-lg);
+    padding:18px;
+    box-shadow:0 2px 10px rgba(32,41,31,.06);
+  }
+
+  .gauge-wrap{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:6px 0 2px;
+  }
+  .gauge{position:relative;width:210px;height:210px;}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg);}
+  .gauge circle{fill:none;stroke-width:18;stroke-linecap:round;}
+  .gauge .track{stroke:var(--track);}
+  .gauge .progress{stroke:var(--accent);transition:stroke-dashoffset .6s ease, stroke .4s ease;}
+  .gauge .progress.over{stroke:var(--warn);}
+  .gauge-center{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;
+  }
+  .gauge-center .num{font-size:38px;font-weight:800;line-height:1;color:var(--ink);}
+  .gauge-center .num.over{color:var(--warn);}
+  .gauge-center .lbl{font-size:13px;color:var(--ink-soft);font-weight:600;}
+  .gauge-center .sub{font-size:12px;color:var(--ink-soft);margin-top:6px;}
+
+  .tiles{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .tile{
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    padding:14px 8px;
+    text-align:center;
+    box-shadow:0 2px 10px rgba(32,41,31,.06);
+  }
+  .tile .t-num{font-size:20px;font-weight:800;color:var(--ink);}
+  .tile .t-num.warn{color:var(--warn);}
+  .tile .t-num.good{color:var(--good);}
+  .tile .t-lbl{font-size:12px;color:var(--ink-soft);margin-top:4px;font-weight:600;}
+
+  .section-title{
+    font-size:15px;font-weight:700;color:var(--ink);
+    margin:2px 4px 0;
+  }
+
+  .add-form{display:flex;flex-direction:column;gap:10px;}
+  .field label{font-size:12px;color:var(--ink-soft);font-weight:600;display:block;margin-bottom:5px;}
+  .field input[type=text]{
+    width:100%;
+    padding:12px 14px;
+    border-radius:var(--radius-sm);
+    border:1.5px solid var(--track);
+    font-size:15px;
+    background:#FBFCF9;
+    color:var(--ink);
+  }
+  .field input[type=text]:focus{outline:none;border-color:var(--accent);}
+  .row2{display:flex;gap:10px;}
+  .row2 .field{flex:1;}
+  .unit-toggle{
+    display:flex;
+    background:var(--track);
+    border-radius:var(--radius-sm);
+    padding:4px;
+    gap:4px;
+  }
+  .unit-toggle button{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:10px 6px;
+    border-radius:9px;
+    font-size:14px;
+    font-weight:700;
+    color:var(--ink-soft);
+  }
+  .unit-toggle button.active{
+    background:var(--surface);
+    color:var(--accent-deep);
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  input[type=number]{
+    width:100%;
+    padding:12px 14px;
+    border-radius:var(--radius-sm);
+    border:1.5px solid var(--track);
+    font-size:15px;
+    background:#FBFCF9;
+    color:var(--ink);
+    -moz-appearance:textfield;
+  }
+  input[type=number]:focus{outline:none;border-color:var(--accent);}
+  .add-btn{
+    margin-top:2px;
+    border:none;
+    background:var(--accent);
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    padding:13px;
+    border-radius:var(--radius-sm);
+  }
+  .add-btn:active{background:var(--accent-deep);}
+  .add-btn:disabled{opacity:.5;}
+
+  .log-list{display:flex;flex-direction:column;gap:8px;}
+  .log-empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:22px 10px;
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    line-height:1.6;
+  }
+  .log-item{
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 1px 6px rgba(32,41,31,.05);
+  }
+  .log-item .li-main{display:flex;flex-direction:column;gap:2px;}
+  .log-item .li-name{font-size:15px;font-weight:700;color:var(--ink);}
+  .log-item .li-meta{font-size:12.5px;color:var(--ink-soft);}
+  .log-item .li-right{display:flex;align-items:center;gap:10px;}
+  .log-item .li-cal{font-size:15px;font-weight:800;color:var(--accent-deep);white-space:nowrap;}
+  .del-btn{
+    width:30px;height:30px;border-radius:50%;
+    border:none;background:var(--warn-soft);color:var(--warn);
+    font-size:14px;display:flex;align-items:center;justify-content:center;
+  }
+  .del-btn:active{transform:scale(0.9);}
+
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(32,41,31,.45);
+    display:flex;align-items:center;justify-content:center;
+    padding:24px;
+    z-index:50;
+  }
+  .modal{
+    background:var(--surface);
+    border-radius:var(--radius-lg);
+    padding:26px 22px;
+    width:100%;max-width:360px;
+    text-align:center;
+    display:flex;flex-direction:column;gap:16px;
+  }
+  .modal .m-icon{font-size:34px;}
+  .modal h2{margin:0;font-size:19px;color:var(--ink);}
+  .modal p{margin:0;font-size:14px;color:var(--ink-soft);line-height:1.6;}
+  .modal-choices{display:flex;flex-direction:column;gap:10px;margin-top:4px;}
+  .choice-btn{
+    border:2px solid var(--track);
+    background:#FBFCF9;
+    border-radius:var(--radius-md);
+    padding:14px;
+    display:flex;flex-direction:column;gap:2px;
+    text-align:right;
+  }
+  .choice-btn .c-title{font-size:15.5px;font-weight:700;color:var(--ink);}
+  .choice-btn .c-sub{font-size:12.5px;color:var(--ink-soft);}
+  .choice-btn.train:active, .choice-btn.train.hover{border-color:var(--accent);}
+  .choice-btn.rest:active, .choice-btn.rest.hover{border-color:var(--good);}
+
+  #todayView, #historyView, #foodsView{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .tabs{
+    display:flex;
+    background:var(--track);
+    border-radius:999px;
+    padding:4px;
+    gap:4px;
+  }
+  .tabs button{
+    flex:1;
+    border:none;
+    background:transparent;
+    padding:10px 6px;
+    border-radius:999px;
+    font-size:14px;
+    font-weight:700;
+    color:var(--ink-soft);
+  }
+  .tabs button.active{
+    background:var(--surface);
+    color:var(--accent-deep);
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+
+  .hist-summary{
+    display:flex;
+    justify-content:space-around;
+    text-align:center;
+    padding-bottom:14px;
+    margin-bottom:14px;
+    border-bottom:1px solid var(--track);
+  }
+  .hist-summary .hs-num{font-size:20px;font-weight:800;color:var(--ink);}
+  .hist-summary .hs-lbl{font-size:11.5px;color:var(--ink-soft);margin-top:3px;font-weight:600;}
+
+  .bar-chart{
+    display:flex;
+    align-items:flex-end;
+    gap:8px;
+    height:170px;
+    padding:0 2px;
+    overflow-x:auto;
+  }
+  .bar-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    min-width:30px;
+    height:100%;
+    gap:6px;
+    position:relative;
+  }
+  .bar-track{
+    width:20px;
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    border-radius:8px;
+    overflow:visible;
+    position:relative;
+  }
+  .bar-fill{
+    width:100%;
+    border-radius:8px;
+    background:var(--accent);
+    transition:height .5s ease;
+    position:relative;
+  }
+  .bar-fill.over{background:var(--warn);}
+  .bar-budget-line{
+    position:absolute;
+    right:-4px;left:-4px;
+    height:2px;
+    background:var(--ink-soft);
+    opacity:.45;
+  }
+  .bar-col .bar-val{
+    font-size:10.5px;
+    font-weight:700;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .bar-col.today .bar-day{color:var(--accent-deep);}
+  .bar-col .bar-day{
+    font-size:11px;
+    font-weight:700;
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .bar-col .bar-type-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--accent);
+  }
+  .bar-col .bar-type-dot.rest{background:var(--good);}
+
+  .hist-list{display:flex;flex-direction:column;gap:8px;}
+  .hist-item{
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 1px 6px rgba(32,41,31,.05);
+  }
+  .hist-item .hi-main{display:flex;flex-direction:column;gap:2px;}
+  .hist-item .hi-date{font-size:14.5px;font-weight:700;color:var(--ink);}
+  .hist-item .hi-meta{font-size:12px;color:var(--ink-soft);}
+  .hist-item .hi-cal{font-size:15px;font-weight:800;white-space:nowrap;}
+  .hist-item .hi-cal.over{color:var(--warn);}
+  .hist-item .hi-cal.good{color:var(--good);}
+  .hist-empty{
+    text-align:center;color:var(--ink-soft);font-size:14px;
+    padding:22px 10px;background:var(--surface);border-radius:var(--radius-md);line-height:1.6;
+  }
+
+  .preview-line{
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--accent-deep);
+    background:var(--accent-soft);
+    padding:10px 12px;
+    border-radius:var(--radius-sm);
+    text-align:center;
+  }
+  .food-row{
+    background:var(--surface);
+    border-radius:var(--radius-md);
+    padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 1px 6px rgba(32,41,31,.05);
+    gap:10px;
+  }
+  .food-row .fr-main{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .food-row .fr-name{font-size:15px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .food-row .fr-meta{font-size:12px;color:var(--ink-soft);}
+  .food-row .fr-actions{display:flex;gap:6px;flex-shrink:0;}
+  .food-row .fr-actions button{
+    width:30px;height:30px;border-radius:50%;border:none;
+    display:flex;align-items:center;justify-content:center;font-size:13px;
+  }
+  .fr-edit{background:var(--accent-soft);color:var(--accent-deep);}
+  .fr-del{background:var(--warn-soft);color:var(--warn);}
+
+  .hidden{display:none !important;}
+  .toast{
+    position:fixed;
+    bottom:calc(env(safe-area-inset-bottom) + 18px);
+    left:50%;transform:translateX(-50%);
+    background:var(--ink);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:13.5px;
+    font-weight:600;
+    opacity:0;
+    transition:opacity .25s ease;
+    z-index:60;
+    pointer-events:none;
+  }
+  .toast.show{opacity:.94;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="titles">
+      <div class="logo"><span>🌾</span><span>מעקב פחמימות</span></div>
+      <div class="date" id="dateLabel">—</div>
+    </div>
+    <div class="badge-row">
+      <span class="badge" id="dayBadge">—</span>
+      <button class="icon-btn" id="editDayBtn" title="שינוי סוג יום">✎</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" id="tabToday" class="active">היום</button>
+    <button type="button" id="tabHistory">היסטוריה</button>
+    <button type="button" id="tabFoods">המאכלים שלי</button>
+  </div>
+
+  <div id="todayView">
+
+  <div class="card">
+    <div class="gauge-wrap">
+      <div class="gauge">
+        <svg viewBox="0 0 200 200">
+          <circle class="track" cx="100" cy="100" r="80"></circle>
+          <circle class="progress" id="progressCircle" cx="100" cy="100" r="80"></circle>
+        </svg>
+        <div class="gauge-center">
+          <div class="num" id="remainingNum">0</div>
+          <div class="lbl" id="remainingLbl">קק״ל נותרו</div>
+          <div class="sub" id="gaugeSub">מתוך 0 קק״ל</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile">
+      <div class="t-num" id="tileBudget">0</div>
+      <div class="t-lbl">תקציב יומי</div>
+    </div>
+    <div class="tile">
+      <div class="t-num" id="tileConsumed">0</div>
+      <div class="t-lbl">נצרך</div>
+    </div>
+    <div class="tile">
+      <div class="t-num" id="tileRemaining">0</div>
+      <div class="t-lbl" id="tileRemainingLbl">נותר</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title" style="margin-bottom:12px;">הוספת מאכל</div>
+    <div class="add-form">
+      <div class="unit-toggle" id="entryModeToggle">
+        <button type="button" id="modeFromList" class="active">מהרשימה שלי</button>
+        <button type="button" id="modeManual">הזנה ידנית</button>
+      </div>
+
+      <div id="fromListFields">
+        <div class="field">
+          <label for="dbFoodSelect">בחר מאכל</label>
+          <select id="dbFoodSelect"></select>
+        </div>
+        <div class="field">
+          <label id="dbAmountLabel" for="dbAmount">כמות בגרם</label>
+          <input type="number" id="dbAmount" inputmode="decimal" placeholder="0" min="0">
+        </div>
+        <div class="preview-line" id="dbPreview">הזינו כמות כדי לראות חישוב</div>
+      </div>
+
+      <div id="manualFields" class="hidden">
+        <div class="field">
+          <label for="foodName">מה אכלת?</label>
+          <input type="text" id="foodName" placeholder="לדוגמה: אורז מבושל">
+        </div>
+        <div class="row2">
+          <div class="field" style="flex:1.3;">
+            <label for="foodAmount">כמות</label>
+            <input type="number" id="foodAmount" inputmode="decimal" placeholder="0" min="0">
+          </div>
+          <div class="field" style="flex:1.7;">
+            <label>יחידה</label>
+            <div class="unit-toggle">
+              <button type="button" id="unitGrams" class="active">גרם פחמימה</button>
+              <button type="button" id="unitCal">קלוריות</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="add-btn" id="addBtn">הוספה ליומן</button>
+    </div>
+  </div>
+
+  <div class="section-title">מה אכלתי היום</div>
+  <div class="log-list" id="logList"></div>
+
+  </div>
+
+  <div id="historyView" class="hidden">
+    <div class="card">
+      <div class="hist-summary">
+        <div>
+          <div class="hs-num" id="histAvg">0</div>
+          <div class="hs-lbl">ממוצע יומי</div>
+        </div>
+        <div>
+          <div class="hs-num" id="histGoodDays">0</div>
+          <div class="hs-lbl">בתוך התקציב</div>
+        </div>
+        <div>
+          <div class="hs-num" id="histOverDays">0</div>
+          <div class="hs-lbl">ימי חריגה</div>
+        </div>
+      </div>
+      <div class="bar-chart" id="barChart"></div>
+    </div>
+
+    <div class="section-title" style="margin-top:14px;">פירוט לפי יום</div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+
+  <div id="foodsView" class="hidden">
+    <div class="card">
+      <div class="section-title" id="foodFormTitle" style="margin-bottom:12px;">הוספת מאכל לרשימה</div>
+      <div class="add-form">
+        <div class="field">
+          <label for="dbName">שם המאכל</label>
+          <input type="text" id="dbName" placeholder="לדוגמה: אורז לבן מבושל">
+        </div>
+        <div class="field">
+          <label>איך למדוד?</label>
+          <div class="unit-toggle">
+            <button type="button" id="dbTypeWeight" class="active">ל-100 גרם מוצר</button>
+            <button type="button" id="dbTypeUnit">ליחידה בודדת</button>
+          </div>
+        </div>
+        <div class="field">
+          <label id="dbCarbsLabel" for="dbCarbsValue">גרם פחמימה ל-100 גרם</label>
+          <input type="number" id="dbCarbsValue" inputmode="decimal" placeholder="0" min="0">
+        </div>
+        <div class="row2">
+          <button class="add-btn" id="saveFoodBtn" style="margin-top:0;">שמירה ברשימה</button>
+          <button class="add-btn hidden" id="cancelEditBtn" style="margin-top:0;background:var(--track);color:var(--ink-soft);flex:.6;">ביטול</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">הרשימה שלי</div>
+    <div class="hist-list" id="foodsList"></div>
+
+    <div class="card">
+      <div class="section-title" style="margin-bottom:10px;">גיבוי ושחזור</div>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.6;margin:0 0 12px;">
+        כל מה שמזינים — כולל היסטוריה ורשימת המאכלים — נשמר אוטומטית כל עוד פותחים את האפליקציה דרך אותה שיחה באתר או באפליקציית Claude. מומלץ להוריד גיבוי מדי פעם ליתר ביטחון, ואפשר לשחזר ממנו בכל שלב.
+      </p>
+      <div class="row2">
+        <button class="add-btn" id="exportBtn" style="margin-top:0;">📤 ייצוא גיבוי</button>
+        <button class="add-btn" id="importBtn" style="margin-top:0;background:var(--track);color:var(--ink);">📥 ייבוא גיבוי</button>
+      </div>
+      <input type="file" id="importFileInput" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="modal">
+    <div class="m-icon">🌾</div>
+    <h2>בוקר טוב!</h2>
+    <p>איזה יום היום — עם אימון או בלי? זה קובע את תקציב הפחמימות שלך להיום.</p>
+    <div class="modal-choices">
+      <button class="choice-btn train" id="chooseTrain">
+        <span class="c-title">יום אימון</span>
+        <span class="c-sub">תקציב: 600 קק״ל מפחמימה</span>
+      </button>
+      <button class="choice-btn rest" id="chooseRest">
+        <span class="c-title">יום ללא אימון</span>
+        <span class="c-sub">תקציב: 350 קק״ל מפחמימה</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const CIRC = 2 * Math.PI * 80;
+  const progressCircle = document.getElementById('progressCircle');
+  progressCircle.style.strokeDasharray = CIRC;
+  progressCircle.style.strokeDashoffset = CIRC;
+
+  let dayKey = null;
+  let dayData = null; // {type, budget, entries:[]}
+  let selectedUnit = 'grams';
+  let pendingIsNewDay = true;
+  let foodsList = [];
+  let entryMode = 'list';
+  let dbType = 'weight';
+  let editingFoodId = null;
+
+  // --- Storage layer ---------------------------------------------------
+  // Prefers the Claude artifact storage bridge (window.storage), which
+  // persists per account/artifact. If it's unavailable or fails (for
+  // example when this file is opened directly, saved to the Home Screen,
+  // or run outside the Claude interface), falls back automatically to the
+  // browser's own localStorage so nothing is lost.
+  const LS_PREFIX = 'carbtracker_';
+  let usingLocalFallback = false;
+
+  function hasClaudeStorage(){
+    return typeof window.storage !== 'undefined' && window.storage
+      && typeof window.storage.get === 'function';
+  }
+
+  async function storageGet(key){
+    if(hasClaudeStorage() && !usingLocalFallback){
+      try{
+        return await window.storage.get(key);
+      }catch(e){
+        usingLocalFallback = true;
+      }
+    }
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw !== null ? { key, value: raw } : null;
+  }
+
+  async function storageSet(key, value){
+    if(hasClaudeStorage() && !usingLocalFallback){
+      try{
+        return await window.storage.set(key, value);
+      }catch(e){
+        usingLocalFallback = true;
+      }
+    }
+    localStorage.setItem(LS_PREFIX + key, value);
+    return { key, value };
+  }
+
+  async function storageList(prefix){
+    if(hasClaudeStorage() && !usingLocalFallback){
+      try{
+        return await window.storage.list(prefix);
+      }catch(e){
+        usingLocalFallback = true;
+      }
+    }
+    const keys = [];
+    const fullPrefix = LS_PREFIX + (prefix || '');
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf(fullPrefix) === 0){
+        keys.push(k.substring(LS_PREFIX.length));
+      }
+    }
+    return { keys };
+  }
+  // -----------------------------------------------------------------------
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function getDayKey(date){
+    const d = new Date(date.getTime());
+    d.setHours(d.getHours() - 2);
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  }
+
+  function dayKeyToDate(key){
+    const [y,m,d] = key.split('-').map(Number);
+    return new Date(y, m-1, d, 12, 0, 0);
+  }
+
+  function formatDateLabel(key){
+    const d = dayKeyToDate(key);
+    return d.toLocaleDateString('he-IL', { weekday:'long', day:'numeric', month:'long' });
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(()=> t.classList.remove('show'), 1800);
+  }
+
+  async function loadDay(key){
+    try{
+      const res = await storageGet('day:'+key);
+      if(!res) return null;
+      return JSON.parse(res.value);
+    }catch(e){
+      return null;
+    }
+  }
+
+  async function saveDay(){
+    try{
+      await storageSet('day:'+dayKey, JSON.stringify(dayData));
+    }catch(e){
+      showToast('שגיאה בשמירת הנתונים');
+    }
+  }
+
+  function openModal(isNewDay){
+    pendingIsNewDay = isNewDay;
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+  function closeModal(){
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  async function chooseType(type){
+    const budget = type === 'training' ? 600 : 350;
+    if(pendingIsNewDay || !dayData){
+      dayData = { type, budget, entries: [] };
+    } else {
+      dayData.type = type;
+      dayData.budget = budget;
+    }
+    await saveDay();
+    closeModal();
+    render();
+  }
+
+  function calcTotals(){
+    const consumed = dayData.entries.reduce((s,e)=> s + e.calories, 0);
+    const remaining = dayData.budget - consumed;
+    return { consumed, remaining };
+  }
+
+  function render(){
+    document.getElementById('dateLabel').textContent = formatDateLabel(dayKey);
+
+    const badge = document.getElementById('dayBadge');
+    if(dayData.type === 'training'){
+      badge.textContent = 'יום אימון';
+      badge.classList.remove('rest');
+    }else{
+      badge.textContent = 'יום ללא אימון';
+      badge.classList.add('rest');
+    }
+
+    const { consumed, remaining } = calcTotals();
+    const over = remaining < 0;
+    const frac = Math.min(consumed / dayData.budget, 1);
+    const offset = CIRC * (1 - frac);
+    progressCircle.style.strokeDashoffset = offset;
+    progressCircle.classList.toggle('over', over);
+
+    const remainingNum = document.getElementById('remainingNum');
+    remainingNum.textContent = Math.round(Math.abs(remaining));
+    remainingNum.classList.toggle('over', over);
+    document.getElementById('remainingLbl').textContent = over ? 'קק״ל חריגה' : 'קק״ל נותרו';
+    document.getElementById('gaugeSub').textContent = `מתוך ${dayData.budget} קק״ל מפחמימה`;
+
+    document.getElementById('tileBudget').textContent = dayData.budget;
+    document.getElementById('tileConsumed').textContent = Math.round(consumed);
+    const tileRemaining = document.getElementById('tileRemaining');
+    tileRemaining.textContent = Math.round(Math.abs(remaining));
+    tileRemaining.classList.toggle('warn', over);
+    tileRemaining.classList.toggle('good', !over);
+    document.getElementById('tileRemainingLbl').textContent = over ? 'חריגה' : 'נותר';
+
+    const list = document.getElementById('logList');
+    list.innerHTML = '';
+    if(dayData.entries.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'log-empty';
+      empty.textContent = 'עדיין לא נרשם אוכל היום — הוסיפו את הארוחה הראשונה למעלה 🍽️';
+      list.appendChild(empty);
+    } else {
+      [...dayData.entries].reverse().forEach(entry=>{
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        item.innerHTML = `
+          <div class="li-main">
+            <div class="li-name">${escapeHtml(entry.name)}</div>
+            <div class="li-meta">${entry.detail ? entry.detail : (Math.round(entry.grams) + ' גרם פחמימה')} · ${entry.time}</div>
+          </div>
+          <div class="li-right">
+            <div class="li-cal">${Math.round(entry.calories)} קק״ל</div>
+            <button class="del-btn" data-id="${entry.id}">✕</button>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+      list.querySelectorAll('.del-btn').forEach(btn=>{
+        btn.addEventListener('click', async ()=>{
+          const id = btn.getAttribute('data-id');
+          dayData.entries = dayData.entries.filter(e=> String(e.id) !== id);
+          await saveDay();
+          render();
+        });
+      });
+    }
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  async function pushEntry(name, grams, calories, detail){
+    const now = new Date();
+    dayData.entries.push({
+      id: Date.now(),
+      name,
+      grams,
+      calories,
+      detail: detail || null,
+      time: now.toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' })
+    });
+    await saveDay();
+    render();
+    showToast('נוסף ליומן ✓');
+  }
+
+  async function addFoodManual(){
+    const nameInput = document.getElementById('foodName');
+    const amountInput = document.getElementById('foodAmount');
+    const name = nameInput.value.trim() || 'מאכל';
+    const value = parseFloat(amountInput.value);
+
+    if(!value || value <= 0){
+      showToast('נא להזין כמות תקינה');
+      return;
+    }
+
+    let grams, calories;
+    if(selectedUnit === 'grams'){
+      grams = value;
+      calories = value * 4;
+    } else {
+      calories = value;
+      grams = value / 4;
+    }
+
+    await pushEntry(name, grams, calories, null);
+
+    nameInput.value = '';
+    amountInput.value = '';
+    nameInput.focus();
+  }
+
+  async function addFoodFromList(){
+    const select = document.getElementById('dbFoodSelect');
+    const amountInput = document.getElementById('dbAmount');
+    const foodId = select.value;
+    const food = foodsList.find(f=> String(f.id) === String(foodId));
+    const amount = parseFloat(amountInput.value);
+
+    if(!food){
+      showToast('נא לבחור מאכל מהרשימה');
+      return;
+    }
+    if(!amount || amount <= 0){
+      showToast('נא להזין כמות תקינה');
+      return;
+    }
+
+    let grams, detail;
+    if(food.type === 'unit'){
+      grams = amount * food.carbs;
+      detail = `${amount} יחידות · ${Math.round(grams)} גרם פחמימה`;
+    } else {
+      grams = (amount / 100) * food.carbs;
+      detail = `${amount} גרם מוצר · ${Math.round(grams)} גרם פחמימה`;
+    }
+    const calories = grams * 4;
+
+    await pushEntry(food.name, grams, calories, detail);
+
+    amountInput.value = '';
+    updateDbPreview();
+  }
+
+  async function addFood(){
+    if(entryMode === 'list'){
+      await addFoodFromList();
+    } else {
+      await addFoodManual();
+    }
+  }
+
+  function setUnit(unit){
+    selectedUnit = unit;
+    document.getElementById('unitGrams').classList.toggle('active', unit==='grams');
+    document.getElementById('unitCal').classList.toggle('active', unit==='cal');
+  }
+
+  function setEntryMode(mode){
+    entryMode = mode;
+    document.getElementById('modeFromList').classList.toggle('active', mode==='list');
+    document.getElementById('modeManual').classList.toggle('active', mode==='manual');
+    document.getElementById('fromListFields').classList.toggle('hidden', mode!=='list');
+    document.getElementById('manualFields').classList.toggle('hidden', mode!=='manual');
+  }
+
+  async function loadFoods(){
+    try{
+      const res = await storageGet('foods');
+      foodsList = res ? JSON.parse(res.value) : [];
+    }catch(e){
+      foodsList = [];
+    }
+  }
+
+  async function saveFoods(){
+    try{
+      await storageSet('foods', JSON.stringify(foodsList));
+    }catch(e){
+      showToast('שגיאה בשמירת הרשימה');
+    }
+  }
+
+  function populateFoodSelect(){
+    const select = document.getElementById('dbFoodSelect');
+    const sorted = [...foodsList].sort((a,b)=> a.name.localeCompare(b.name, 'he'));
+    if(sorted.length === 0){
+      select.innerHTML = '<option value="">אין עדיין מאכלים ברשימה</option>';
+      setEntryMode('manual');
+      document.getElementById('modeFromList').disabled = true;
+    } else {
+      select.innerHTML = sorted.map(f=> `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+      document.getElementById('modeFromList').disabled = false;
+    }
+    updateDbAmountLabel();
+    updateDbPreview();
+  }
+
+  function updateDbAmountLabel(){
+    const select = document.getElementById('dbFoodSelect');
+    const food = foodsList.find(f=> String(f.id) === String(select.value));
+    const label = document.getElementById('dbAmountLabel');
+    if(food && food.type === 'unit'){
+      label.textContent = 'כמה יחידות?';
+    } else {
+      label.textContent = 'כמות בגרם';
+    }
+  }
+
+  function updateDbPreview(){
+    const select = document.getElementById('dbFoodSelect');
+    const amountInput = document.getElementById('dbAmount');
+    const preview = document.getElementById('dbPreview');
+    const food = foodsList.find(f=> String(f.id) === String(select.value));
+    const amount = parseFloat(amountInput.value);
+
+    if(!food || !amount || amount <= 0){
+      preview.textContent = 'הזינו כמות כדי לראות חישוב';
+      return;
+    }
+    let grams;
+    if(food.type === 'unit'){
+      grams = amount * food.carbs;
+    } else {
+      grams = (amount / 100) * food.carbs;
+    }
+    const calories = grams * 4;
+    preview.textContent = `${Math.round(grams)} גרם פחמימה · ${Math.round(calories)} קק״ל`;
+  }
+
+  function typeLabel(food){
+    return food.type === 'unit'
+      ? `${food.carbs} גרם פחמימה ליחידה`
+      : `${food.carbs} גרם פחמימה ל-100 גרם`;
+  }
+
+  function renderFoodsList(){
+    const list = document.getElementById('foodsList');
+    list.innerHTML = '';
+    if(foodsList.length === 0){
+      list.innerHTML = '<div class="hist-empty">עדיין לא הוספתם מאכלים. הוסיפו למעלה כדי שיופיעו כאן וברשימה המהירה בטאב "היום".</div>';
+      return;
+    }
+    const sorted = [...foodsList].sort((a,b)=> a.name.localeCompare(b.name, 'he'));
+    sorted.forEach(food=>{
+      const row = document.createElement('div');
+      row.className = 'food-row';
+      row.innerHTML = `
+        <div class="fr-main">
+          <div class="fr-name">${escapeHtml(food.name)}</div>
+          <div class="fr-meta">${typeLabel(food)}</div>
+        </div>
+        <div class="fr-actions">
+          <button class="fr-edit" data-id="${food.id}">✎</button>
+          <button class="fr-del" data-id="${food.id}">✕</button>
+        </div>
+      `;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('.fr-edit').forEach(btn=>{
+      btn.addEventListener('click', ()=> startEditFood(btn.getAttribute('data-id')));
+    });
+    list.querySelectorAll('.fr-del').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        foodsList = foodsList.filter(f=> String(f.id) !== btn.getAttribute('data-id'));
+        await saveFoods();
+        renderFoodsList();
+        populateFoodSelect();
+        if(editingFoodId === btn.getAttribute('data-id')) cancelEditFood();
+      });
+    });
+  }
+
+  function setDbType(type){
+    dbType = type;
+    document.getElementById('dbTypeWeight').classList.toggle('active', type==='weight');
+    document.getElementById('dbTypeUnit').classList.toggle('active', type==='unit');
+    document.getElementById('dbCarbsLabel').textContent = type==='unit'
+      ? 'גרם פחמימה ליחידה'
+      : 'גרם פחמימה ל-100 גרם';
+  }
+
+  function startEditFood(id){
+    const food = foodsList.find(f=> String(f.id) === String(id));
+    if(!food) return;
+    editingFoodId = id;
+    document.getElementById('dbName').value = food.name;
+    document.getElementById('dbCarbsValue').value = food.carbs;
+    setDbType(food.type);
+    document.getElementById('foodFormTitle').textContent = 'עריכת מאכל';
+    document.getElementById('saveFoodBtn').textContent = 'עדכון';
+    document.getElementById('cancelEditBtn').classList.remove('hidden');
+    document.getElementById('dbName').scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+
+  function cancelEditFood(){
+    editingFoodId = null;
+    document.getElementById('dbName').value = '';
+    document.getElementById('dbCarbsValue').value = '';
+    setDbType('weight');
+    document.getElementById('foodFormTitle').textContent = 'הוספת מאכל לרשימה';
+    document.getElementById('saveFoodBtn').textContent = 'שמירה ברשימה';
+    document.getElementById('cancelEditBtn').classList.add('hidden');
+  }
+
+  async function saveFoodFromForm(){
+    const name = document.getElementById('dbName').value.trim();
+    const carbs = parseFloat(document.getElementById('dbCarbsValue').value);
+
+    if(!name){
+      showToast('נא להזין שם מאכל');
+      return;
+    }
+    if(!carbs || carbs < 0){
+      showToast('נא להזין ערך פחמימה תקין');
+      return;
+    }
+
+    if(editingFoodId){
+      const food = foodsList.find(f=> String(f.id) === String(editingFoodId));
+      if(food){
+        food.name = name;
+        food.carbs = carbs;
+        food.type = dbType;
+      }
+    } else {
+      foodsList.push({ id: Date.now(), name, carbs, type: dbType });
+    }
+
+    await saveFoods();
+    cancelEditFood();
+    renderFoodsList();
+    populateFoodSelect();
+    showToast('נשמר ברשימה ✓');
+  }
+
+  async function fetchAllDays(){
+    let keys = [];
+    try{
+      const res = await storageList('day:');
+      keys = (res && res.keys) ? res.keys : [];
+    }catch(e){
+      return [];
+    }
+    const days = [];
+    for(const key of keys){
+      try{
+        const res = await storageGet(key);
+        if(!res) continue;
+        const data = JSON.parse(res.value);
+        const k = key.replace('day:', '');
+        const consumed = data.entries.reduce((s,e)=> s + e.calories, 0);
+        days.push({ key: k, type: data.type, budget: data.budget, consumed });
+      }catch(e){ /* skip broken entry */ }
+    }
+    days.sort((a,b)=> a.key.localeCompare(b.key));
+    return days;
+  }
+
+  function formatShortDate(key){
+    const d = dayKeyToDate(key);
+    return d.toLocaleDateString('he-IL', { day:'numeric', month:'numeric' });
+  }
+
+  async function renderHistory(){
+    const barChart = document.getElementById('barChart');
+    const histList = document.getElementById('histList');
+    barChart.innerHTML = '<div class="hist-empty" style="width:100%;">טוען היסטוריה…</div>';
+    histList.innerHTML = '';
+
+    const allDays = await fetchAllDays();
+    const days = allDays.slice(-14);
+
+    if(days.length === 0){
+      barChart.innerHTML = '';
+      document.getElementById('histAvg').textContent = '0';
+      document.getElementById('histGoodDays').textContent = '0';
+      document.getElementById('histOverDays').textContent = '0';
+      histList.innerHTML = '<div class="hist-empty">אין עדיין נתונים להצגה — ככל שתתעדו ימים נוספים, ההיסטוריה תופיע כאן.</div>';
+      return;
+    }
+
+    const maxVal = Math.max(...days.map(d=> Math.max(d.consumed, d.budget)), 1);
+    const totalConsumed = days.reduce((s,d)=> s + d.consumed, 0);
+    const avg = Math.round(totalConsumed / days.length);
+    const goodCount = days.filter(d=> d.consumed <= d.budget).length;
+    const overCount = days.length - goodCount;
+
+    document.getElementById('histAvg').textContent = avg;
+    document.getElementById('histGoodDays').textContent = goodCount;
+    document.getElementById('histOverDays').textContent = overCount;
+
+    barChart.innerHTML = '';
+    days.forEach(d=>{
+      const over = d.consumed > d.budget;
+      const fillPct = Math.max((d.consumed / maxVal) * 100, 3);
+      const budgetPct = (d.budget / maxVal) * 100;
+      const isToday = d.key === dayKey;
+      const col = document.createElement('div');
+      col.className = 'bar-col' + (isToday ? ' today' : '');
+      col.innerHTML = `
+        <div class="bar-val">${Math.round(d.consumed)}</div>
+        <div class="bar-track">
+          <div class="bar-budget-line" style="bottom:${budgetPct}%;"></div>
+          <div class="bar-fill${over ? ' over' : ''}" style="height:${fillPct}%;"></div>
+        </div>
+        <span class="bar-type-dot${d.type === 'rest' ? ' rest' : ''}"></span>
+        <div class="bar-day">${formatShortDate(d.key)}</div>
+      `;
+      barChart.appendChild(col);
+    });
+
+    histList.innerHTML = '';
+    [...days].reverse().forEach(d=>{
+      const over = d.consumed > d.budget;
+      const item = document.createElement('div');
+      item.className = 'hist-item';
+      item.innerHTML = `
+        <div class="hi-main">
+          <div class="hi-date">${formatDateLabel(d.key)}</div>
+          <div class="hi-meta">${d.type === 'training' ? 'יום אימון' : 'יום ללא אימון'} · תקציב ${d.budget} קק״ל</div>
+        </div>
+        <div class="hi-cal ${over ? 'over' : 'good'}">${Math.round(d.consumed)} קק״ל</div>
+      `;
+      histList.appendChild(item);
+    });
+  }
+
+  async function exportBackup(){
+    try{
+      const res = await storageList('day:');
+      const dayKeys = (res && res.keys) ? res.keys : [];
+      const days = {};
+      for(const key of dayKeys){
+        const r = await storageGet(key);
+        if(r) days[key] = JSON.parse(r.value);
+      }
+      const foodsRes = await storageGet('foods');
+      const foods = foodsRes ? JSON.parse(foodsRes.value) : [];
+
+      const backup = { exportedAt: new Date().toISOString(), days, foods };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `carb-tracker-backup-${dayKey}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('הגיבוי ירד בהצלחה ✓');
+    }catch(e){
+      showToast('שגיאה בייצוא הגיבוי');
+    }
+  }
+
+  function triggerImport(){
+    document.getElementById('importFileInput').click();
+  }
+
+  async function handleImportFile(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      const text = await file.text();
+      const backup = JSON.parse(text);
+      if(backup.days){
+        for(const [key, value] of Object.entries(backup.days)){
+          await storageSet(key, JSON.stringify(value));
+        }
+      }
+      if(backup.foods){
+        await storageSet('foods', JSON.stringify(backup.foods));
+      }
+      showToast('הנתונים שוחזרו בהצלחה ✓');
+      await init();
+      renderFoodsList();
+    }catch(err){
+      showToast('קובץ הגיבוי אינו תקין');
+    }
+    e.target.value = '';
+  }
+
+  function switchTab(tab){
+    const todayView = document.getElementById('todayView');
+    const historyView = document.getElementById('historyView');
+    const foodsView = document.getElementById('foodsView');
+    const tabToday = document.getElementById('tabToday');
+    const tabHistory = document.getElementById('tabHistory');
+    const tabFoods = document.getElementById('tabFoods');
+
+    todayView.classList.add('hidden');
+    historyView.classList.add('hidden');
+    foodsView.classList.add('hidden');
+    tabToday.classList.remove('active');
+    tabHistory.classList.remove('active');
+    tabFoods.classList.remove('active');
+
+    if(tab === 'today'){
+      todayView.classList.remove('hidden');
+      tabToday.classList.add('active');
+    } else if(tab === 'history'){
+      historyView.classList.remove('hidden');
+      tabHistory.classList.add('active');
+      renderHistory();
+    } else {
+      foodsView.classList.remove('hidden');
+      tabFoods.classList.add('active');
+      renderFoodsList();
+    }
+  }
+
+  async function checkRollover(){
+    const newKey = getDayKey(new Date());
+    if(newKey !== dayKey){
+      await init();
+    }
+  }
+
+  async function init(){
+    dayKey = getDayKey(new Date());
+    await loadFoods();
+    populateFoodSelect();
+    const loaded = await loadDay(dayKey);
+    if(loaded){
+      dayData = loaded;
+      closeModal();
+      render();
+    } else {
+      dayData = null;
+      document.getElementById('dateLabel').textContent = formatDateLabel(dayKey);
+      openModal(true);
+    }
+  }
+
+  document.getElementById('chooseTrain').addEventListener('click', ()=> chooseType('training'));
+  document.getElementById('chooseRest').addEventListener('click', ()=> chooseType('rest'));
+  document.getElementById('editDayBtn').addEventListener('click', ()=> openModal(false));
+  document.getElementById('unitGrams').addEventListener('click', ()=> setUnit('grams'));
+  document.getElementById('unitCal').addEventListener('click', ()=> setUnit('cal'));
+  document.getElementById('addBtn').addEventListener('click', addFood);
+  document.getElementById('foodAmount').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') addFood(); });
+  document.getElementById('dbAmount').addEventListener('keydown', (e)=>{ if(e.key === 'Enter') addFood(); });
+  document.getElementById('tabToday').addEventListener('click', ()=> switchTab('today'));
+  document.getElementById('tabHistory').addEventListener('click', ()=> switchTab('history'));
+  document.getElementById('tabFoods').addEventListener('click', ()=> switchTab('foods'));
+  document.getElementById('modeFromList').addEventListener('click', ()=>{ if(foodsList.length) setEntryMode('list'); });
+  document.getElementById('modeManual').addEventListener('click', ()=> setEntryMode('manual'));
+  document.getElementById('dbFoodSelect').addEventListener('change', ()=>{ updateDbAmountLabel(); updateDbPreview(); });
+  document.getElementById('dbAmount').addEventListener('input', updateDbPreview);
+  document.getElementById('dbTypeWeight').addEventListener('click', ()=> setDbType('weight'));
+  document.getElementById('dbTypeUnit').addEventListener('click', ()=> setDbType('unit'));
+  document.getElementById('saveFoodBtn').addEventListener('click', saveFoodFromForm);
+  document.getElementById('cancelEditBtn').addEventListener('click', cancelEditFood);
+  document.getElementById('exportBtn').addEventListener('click', exportBackup);
+  document.getElementById('importBtn').addEventListener('click', triggerImport);
+  document.getElementById('importFileInput').addEventListener('change', handleImportFile);
+
+  setInterval(checkRollover, 30000);
+  init();
+})();
+</script>
+</body>
+</html>
