@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hevy-contest-dashboard",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  "vars": {
+    // From https://developers.hevy.com/apps. The client ID is public.
+    // The client secret is never written here: see README.md.
+    "HEVY_CLIENT_ID": "1ca9c45241f5ae66c422f5f735e180b1"
+  }
+}
