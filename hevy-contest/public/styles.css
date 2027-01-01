@@ -347,7 +347,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
 .sets-spark rect { fill: var(--bar); }
 .zone-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
 .zone-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.zone-legend i { position: relative; display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
+.zone-legend i, .zone-legend .band { position: relative; display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
 
 /* Lift check-up */
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
